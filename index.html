@@ -289,7 +289,7 @@ mark{background:var(--gold-100);color:inherit;border-radius:2px;padding:0 1px}
 .item-top{display:flex;gap:8px;align-items:flex-start}
 .item-idx{width:24px;height:24px;border-radius:6px;background:var(--grey-50);font-size:12px;font-weight:700;color:var(--muted);display:grid;place-items:center;flex-shrink:0;margin-top:7px}
 .item-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.item-main .sub-in{height:32px;font-size:12.5px}
+.item-main .sub-in{min-height:32px;font-size:12.5px;line-height:1.45;padding:6px 11px;resize:none;overflow:hidden;display:block}
 .item-tools{display:flex;flex-direction:column;gap:0}
 .item-tools .icon-btn{width:28px;height:28px}
 .item-tools .icon-btn i{font-size:16px}
@@ -432,7 +432,7 @@ mark{background:var(--gold-100);color:inherit;border-radius:2px;padding:0 1px}
 .pdoc-table tbody td.disc{text-align:right;width:90px;color:#c0392b;border-right:1px solid #e0e0e0}
 .pdoc-table tbody td.amt{text-align:right;font-weight:600;width:110px;background:#2a2a2a;color:#fff}
 .pdoc-table tbody td.amt-empty{background:#2a2a2a;width:110px;border-bottom:none}
-.item-sub{font-size:10px;color:#777;margin-top:2px}
+.item-sub{font-size:10px;color:#777;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
 .pdoc-bottom-section{display:flex;align-items:flex-end;justify-content:space-between;padding:12px 0 10px}
 .pdoc-thankyou{font-family:Georgia,serif;font-style:italic;color:#c0392b;font-size:22px;font-weight:bold}
 .pdoc-payment-terms{font-size:10px;color:#555;margin-top:8px;max-width:280px}
@@ -1640,6 +1640,7 @@ function openEditor({id,type,fromQuote,copyFrom,clientId}={}){
   drawClient(false);
 
   /* line items */
+  function growTa(t){t.style.height='auto';t.style.height=Math.max(32,t.scrollHeight+2)+'px';}
   function drawItems(focusIdx,focusKey){
     $('#ed-count').textContent=`${m.items.length} line${m.items.length===1?'':'s'}`;
     $('#ed-items').innerHTML=m.items.map((it,i)=>{const prod=it.productId&&it.productId!=='__custom'&&state.products.find(p=>p.id===it.productId);return `<div class="item" data-i="${i}">
@@ -1647,7 +1648,7 @@ function openEditor({id,type,fromQuote,copyFrom,clientId}={}){
         <div class="item-main">
           <input data-k="name" value="${esc(it.name||'')}" placeholder="${state.products.length?'Type to search saved products, or enter any item':'Item or service'}" autocomplete="off" aria-label="Item ${i+1} name">
           ${prod?`<span class="prod-badge">${ic('package')}Saved product, BND ${money(prod.price)} per ${esc(prod.unit||'pc')}</span>`:''}
-          <input class="sub-in" data-k="desc" value="${esc(it.desc||'')}" placeholder="Sub-note, e.g. worker name or passport no." aria-label="Item ${i+1} sub-note">
+          <textarea class="sub-in" data-k="desc" rows="1" placeholder="Sub-note, e.g. worker name or passport no." title="Press Enter for a new line" aria-label="Item ${i+1} sub-note">${esc(it.desc||'')}</textarea>
         </div>
         <div class="item-tools">
           <button class="icon-btn" data-act="up" aria-label="Move up" ${i===0?'disabled style="opacity:.3"':''}>${ic('chevron-up')}</button>
@@ -1664,12 +1665,14 @@ function openEditor({id,type,fromQuote,copyFrom,clientId}={}){
         <div class="field disc-f"><label>Discount</label><div class="disc-in"><div class="seg"><button type="button" data-dt="pct" class="${it.discountType!=='flat'?'on':''}">%</button><button type="button" data-dt="flat" class="${it.discountType==='flat'?'on':''}">BND</button></div><input type="number" min="0" step="0.01" data-k="discount" value="${it.discount||''}" placeholder="0"></div></div>
         <div class="line-tot"><div class="lbl">Line total</div><div class="amount" data-tot>${money(itemTotal(it))}</div></div>
       </div></div>`;}).join('');
+    el.querySelectorAll('textarea.sub-in').forEach(growTa);
     if(focusIdx!=null){const f=el.querySelector(`.item[data-i="${focusIdx}"] [data-k="${focusKey||'name'}"]`);if(f)f.focus();}
   }
   const itemsBox=$('#ed-items');
   itemsBox.addEventListener('input',e=>{
     const inp=e.target.closest('[data-k]');if(!inp)return;
     const card=inp.closest('.item'),i=+card.dataset.i,k=inp.dataset.k,it=m.items[i];
+    if(inp.tagName==='TEXTAREA')growTa(inp);
     if(k==='qty'||k==='price'||k==='discount')it[k]=parseFloat(inp.value)||0;else it[k]=inp.value;
     if(k==='name'){if(it.productId&&it.productId!=='__custom'){const p=state.products.find(x=>x.id===it.productId);if(!p||p.name!==it.name){it.productId=it.name?'__custom':'';const b=card.querySelector('.prod-badge');if(b)b.remove();}}else{it.productId=it.name?'__custom':'';}showSuggest(inp,i);}
     card.querySelector('[data-tot]').textContent=money(itemTotal(it));
@@ -1904,7 +1907,7 @@ html,body{width:210mm;height:297mm;background:#fff}
 .uprice{text-align:right;width:90px;font-weight:600;border-right:1px solid #e0e0e0}
 .disc{text-align:right;width:90px;color:#c0392b;border-right:1px solid #e0e0e0}
 .amt{text-align:right;font-weight:600;width:110px;background:#2a2a2a;color:#fff}
-.item-sub{font-size:10px;color:#777;margin-top:2px}
+.item-sub{font-size:10px;color:#777;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
 .pdoc-bottom-section{display:flex;align-items:flex-end;justify-content:space-between;padding:12px 0 8px}
 .pdoc-thankyou{font-family:Georgia,serif;font-style:italic;color:#c0392b;font-size:22px;font-weight:bold}
 .pdoc-payment-terms{font-size:10px;color:#555;margin-top:8px;max-width:280px}
